@@ -56,12 +56,14 @@ if ($Headless) { $env:HEADLESS = 'true' } else { $env:HEADLESS = 'false' }
 $env:PYTHONUNBUFFERED = '1'
 if (-not $env:SCRAPER_INCREMENTAL) { $env:SCRAPER_INCREMENTAL = 'true' }
 
-# 启动 uvicorn；用 -PassThru 拿到进程对象，等价 start.sh 的 nohup + pid 文件。
-# uvicorn 日志默认写 stderr，因此只重定向 stderr 到 .server.log；
-# 注意 Start-Process 不允许 stdout/stderr 指向同一文件，stdout 保持默认（丢弃）。
+# 启动 uvicorn。日志交给 uvicorn-log-config.json 里的 FileHandler 自己写文件；
+# 不要用 Start-Process -RedirectStandardError：父 PowerShell 退出后句柄失效，
+# Windows 上会导致每次写日志都抛 OSError: [Errno 22]。
 $logPath = Join-Path $repoRoot '.server.log'
-$arguments = @('-m', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', "$Port")
-$proc = Start-Process -FilePath $venvPython -ArgumentList $arguments -PassThru -RedirectStandardError $logPath -WindowStyle Hidden
+$logConfig = Join-Path $repoRoot 'uvicorn-log-config.json'
+if (Test-Path $logPath) { Remove-Item $logPath -Force -ErrorAction SilentlyContinue }
+$arguments = @('-m', 'uvicorn', 'backend.main:app', '--host', '127.0.0.1', '--port', "$Port", '--log-config', $logConfig)
+$proc = Start-Process -FilePath $venvPython -ArgumentList $arguments -PassThru -WindowStyle Hidden
 Set-Content -Path $pidFile -Value $proc.Id -Encoding ASCII
 
 Start-Sleep -Seconds 2
