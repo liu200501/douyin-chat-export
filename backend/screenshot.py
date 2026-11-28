@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from backend import database
+from common.browser import launch_options
 
 screenshot_router = APIRouter()
 
@@ -46,7 +47,7 @@ async def _render_page_png(url: str, width: int, scale: int) -> bytes:
     from playwright.async_api import async_playwright
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=True)
+        browser = await pw.chromium.launch(**launch_options(headless=True))
         try:
             page = await browser.new_page(
                 viewport={"width": width, "height": 900},

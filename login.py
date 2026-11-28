@@ -13,6 +13,8 @@ import sys
 
 from playwright.async_api import async_playwright
 
+from common.browser import launch_options
+
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROFILE_DIR = os.path.join(PROJECT_DIR, "data", "browser_profile")
 DOUYIN_URL = "https://www.douyin.com/"
@@ -25,10 +27,9 @@ async def main():
     pw = await async_playwright().start()
     context = await pw.chromium.launch_persistent_context(
         PROFILE_DIR,
-        headless=False,
         viewport={"width": 1280, "height": 800},
         locale="zh-CN",
-        args=["--disable-blink-features=AutomationControlled"],
+        **launch_options(headless=False),
     )
     await context.add_init_script(
         "Object.defineProperty(navigator, 'webdriver', {get: () => undefined});"

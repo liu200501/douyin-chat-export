@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from backend import database
 from common import config as _cfg, paths
+from common.browser import launch_options
 from backend.panel import notify as _notify
 from backend.panel.scheduler import parse_cron as _parse_cron, next_cron_run as _next_cron_run
 
@@ -714,9 +715,9 @@ async def _probe_login_state() -> dict:
             pw = await async_playwright().start()
             try:
                 ctx = await pw.chromium.launch_persistent_context(
-                    _USER_DATA_DIR, headless=True,
+                    _USER_DATA_DIR,
                     viewport={"width": 1400, "height": 900}, locale="zh-CN",
-                    args=["--disable-blink-features=AutomationControlled"],
+                    **launch_options(headless=True),
                 )
                 try:
                     page = ctx.pages[0] if ctx.pages else await ctx.new_page()
@@ -1504,10 +1505,9 @@ async def login_cookie_import(req: CookieImportRequest):
         pw = await async_playwright().start()
         ctx = await pw.chromium.launch_persistent_context(
             _USER_DATA_DIR,
-            headless=True,
             viewport={"width": 1400, "height": 900},
             locale="zh-CN",
-            args=["--disable-blink-features=AutomationControlled"],
+            **launch_options(headless=True),
         )
         page = ctx.pages[0] if ctx.pages else await ctx.new_page()
         await page.goto("https://www.douyin.com/", wait_until="domcontentloaded")
@@ -1568,10 +1568,9 @@ async def _login_flow():
 
         ctx = await pw.chromium.launch_persistent_context(
             _USER_DATA_DIR,
-            headless=True,
             viewport={"width": 1400, "height": 900},
             locale="zh-CN",
-            args=["--disable-blink-features=AutomationControlled"],
+            **launch_options(headless=True),
         )
         _login_state["_context"] = ctx
         await ctx.add_init_script(

@@ -24,6 +24,7 @@ if sys.platform == 'win32':
 from playwright.async_api import async_playwright
 
 from common import paths
+from common.browser import launch_options
 from common.tls import client_context
 from extractor.forwarded import backfill_uploaded_forwards
 from extractor.models import (
@@ -219,10 +220,9 @@ class WebChatScraper:
         self.pw = await async_playwright().start()
         self.context = await self.pw.chromium.launch_persistent_context(
             USER_DATA_DIR,
-            headless=os.environ.get("HEADLESS", "false").lower() == "true",
             viewport={"width": 1400, "height": 900},
             locale="zh-CN",
-            args=["--disable-blink-features=AutomationControlled"],
+            **launch_options(headless=os.environ.get("HEADLESS", "false").lower() == "true"),
         )
         await self.context.add_init_script("""
             Object.defineProperty(navigator, 'webdriver', {get: () => undefined});

@@ -3,7 +3,8 @@
     setup.ps1 - 安装 Windows 本地运行所需的全部依赖。
 
     前置条件：已自行安装 Python 3.10+ 与 Node.js 20.19+ / 22.12+。
-    本脚本会：创建 venv -> 安装 pip 依赖 -> 安装 Playwright Chromium -> 构建前端。
+    本脚本会：创建 venv -> 安装 pip 依赖 -> （必要时）安装 Playwright
+    Chromium -> 构建前端。若系统已装 Chrome / Edge，则跳过 Chromium 下载。
 #>
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -61,8 +62,17 @@ if (-not (Test-Path $venvPython)) {
 
 Invoke-Checked -Exe $venvPython -Arguments @('-m', 'pip', 'install', '--upgrade', 'pip')
 Invoke-Checked -Exe $venvPython -Arguments @('-m', 'pip', 'install', '-r', 'requirements.txt')
-# python -m playwright 等价于 playwright CLI，无需把 venv\Scripts 加进 PATH
-Invoke-Checked -Exe $venvPython -Arguments @('-m', 'playwright', 'install', 'chromium')
+
+# ---------- 2b. 浏览器：优先用系统 Chrome / Edge，省去 Chromium 下载 ----------
+$sysBrowser = & $venvPython -c "from common.browser import find_system_browser; print(find_system_browser() or '')" 2>$null
+if ($LASTEXITCODE -ne 0) { $sysBrowser = '' } else { $sysBrowser = $sysBrowser.Trim() }
+if ($sysBrowser) {
+    Write-Host "[+] 检测到系统浏览器: $sysBrowser"
+    Write-Host '    跳过 Playwright Chromium 下载（运行/截图/登录将直接复用它）。'
+} else {
+    Write-Host '[!] 未检测到系统 Chrome / Edge，安装 Playwright 自带 Chromium（约几百 MB）...'
+    Invoke-Checked -Exe $venvPython -Arguments @('-m', 'playwright', 'install', 'chromium')
+}
 
 # ---------- 3. 检查 Node.js 并构建前端 ----------
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
